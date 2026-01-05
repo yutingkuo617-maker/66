@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+
+  <head>
+    <meta charset="UTF-8">
+    <title>Untitled</title>
+    
+
+  </head>
+    
+  <body>
+  <!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<title>西洋棋 Chess</title>
+
+<style>
+body {
+  font-family: sans-serif;
+  display: flex;
+  justify-content: center;
+  margin-top: 20px;
+}
+
+#board {
+  display: grid;
+  grid-template-columns: repeat(8, 60px);
+  grid-template-rows: repeat(8, 60px);
+  border: 2px solid black;
+}
+
+.square {
+  width: 60px;
+  height: 60px;
+  font-size: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.light { background: #f0d9b5; }
+.dark  { background: #b58863; }
+
+.selected {
+  outline: 3px solid red;
+}
+</style>
+</head>
+
+<body>
+<div id="board"></div>
+
+<script>
+const boardElement = document.getElementById("board");
+
+const pieces = {
+  r:"♜", n:"♞", b:"♝", q:"♛", k:"♚", p:"♟",
+  R:"♖", N:"♘", B:"♗", Q:"♕", K:"♔", P:"♙"
+};
+
+let board = [
+  ["r","n","b","q","k","b","n","r"],
+  ["p","p","p","p","p","p","p","p"],
+  ["","","","","","","",""],
+  ["","","","","","","",""],
+  ["","","","","","","",""],
+  ["","","","","","","",""],
+  ["P","P","P","P","P","P","P","P"],
+  ["R","N","B","Q","K","B","N","R"]
+];
+
+let selected = null;
+let turn = "white";
+
+function drawBoard() {
+  boardElement.innerHTML = "";
+  for (let r = 0; r < 8; r++) {
+    for (let c = 0; c < 8; c++) {
+      const sq = document.createElement("div");
+      sq.className = "square " + ((r + c) % 2 === 0 ? "light" : "dark");
+
+      if (board[r][c]) sq.textContent = pieces[board[r][c]];
+      if (selected && selected.r === r && selected.c === c) {
+        sq.classList.add("selected");
+      }
+
+      sq.onclick = () => onClick(r, c);
+      boardElement.appendChild(sq);
+    }
+  }
+}
+
+function onClick(r, c) {
+  const piece = board[r][c];
+
+  if (selected) {
+    movePiece(selected.r, selected.c, r, c);
+    selected = null;
+    drawBoard();
+  } else if (piece && isCorrectTurn(piece)) {
+    selected = { r, c };
+    drawBoard();
+  }
+}
+
+function isCorrectTurn(piece) {
+  return (turn === "white" && piece === piece.toUpperCase()) ||
+         (turn === "black" && piece === piece.toLowerCase());
+}
+
+function isSameColor(a, b) {
+  if (!a || !b) return false;
+  return (a === a.toUpperCase()) === (b === b.toUpperCase());
+}
+
+function movePiece(r1, c1, r2, c2) {
+  const piece = board[r1][c1];
+  const target = board[r2][c2];
+
+  if (isSameColor(piece, target)) return;
+  if (!isLegalMove(piece, r1, c1, r2, c2)) return;
+
+  board[r2][c2] = piece;
+  board[r1][c1] = "";
+  turn = turn === "white" ? "black" : "white";
+}
+
+function isPathClear(r1, c1, r2, c2) {
+  const dr = Math.sign(r2 - r1);
+  const dc = Math.sign(c2 - c1);
+  let r = r1 + dr, c = c1 + dc;
+
+  while (r !== r2 || c !== c2) {
+    if (board[r][c] !== "") return false;
+    r += dr;
+    c += dc;
+  }
+  return true;
+}
+
+function isLegalMove(piece, r1, c1, r2, c2) {
+  const dr = r2 - r1;
+  const dc = c2 - c1;
+  const absR = Math.abs(dr);
+  const absC = Math.abs(dc);
+  const isWhite = piece === piece.toUpperCase();
+
+  // 兵
+  if (piece.toLowerCase() === "p") {
+    const dir = isWhite ? -1 : 1;
+    const startRow = isWhite ? 6 : 1;
+
+    if (dc === 0 && dr === dir && board[r2][c2] === "") return true;
+    if (dc === 0 && dr === 2 * dir && r1 === startRow &&
+        board[r1 + dir][c1] === "" && board[r2][c2] === "") return true;
+    if (absC === 1 && dr === dir && board[r2][c2] !== "" &&
+        !isSameColor(piece, board[r2][c2])) return true;
+
+    return false;
+  }
+
+  // 車
+  if (piece.toLowerCase() === "r") {
+    return (dr === 0 || dc === 0) && isPathClear(r1, c1, r2, c2);
+  }
+
+  // 象
+  if (piece.toLowerCase() === "b") {
+    return absR === absC && isPathClear(r1, c1, r2, c2);
+  }
+
+  // 后
+  if (piece.toLowerCase() === "q") {
+    return (dr === 0 || dc === 0 || absR === absC) &&
+           isPathClear(r1, c1, r2, c2);
+  }
+
+  // 王
+  if (piece.toLowerCase() === "k") {
+    return absR <= 1 && absC <= 1;
+  }
+
+  // 馬
+  if (piece.toLowerCase() === "n") {
+    return (absR === 2 && absC === 1) ||
+           (absR === 1 && absC === 2);
+  }
+
+  return false;
+}
+
+drawBoard();
+</script>
+</body>
+</html>
+    
+  </body>
+  
+</html>
